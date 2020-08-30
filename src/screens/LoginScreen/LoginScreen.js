@@ -47,39 +47,36 @@ const LoginScreen = ({ loginSuccess: _loginSuccess, navigation }) => {
     }
   }, [apiStatus]);
 
-  const checkValidEmail = () => {
-    if (!isEmailValid(form.email)) {
+  const checkField = (fieldKey, fieldErrorKey, fieldValidator) => {
+    if (!fieldValidator(form[fieldKey])) {
       setValues(prevState => ({
         ...prevState,
-        incorrectEmail: true,
+        [fieldErrorKey]: true,
       }));
       return false;
     }
     return true;
   };
 
-  const checkValidPassword = () => {
-    if (!isPasswordValid(form.password)) {
-      setValues(prevState => ({
-        ...prevState,
-        incorrectPassword: true,
-      }));
-      return false;
-    }
-    return true;
+  const checkValidation = () => {
+    let isValid = true;
+    isValid = isValid && checkField('email', 'incorrectEmail', isEmailValid);
+    isValid =
+      isValid && checkField('password', 'incorrectPassword', isPasswordValid);
+    return isValid;
   };
 
   const onSignInPress = () => {
     Keyboard.dismiss();
-    const { email, password } = form;
     // Validations
-    if (!(checkValidEmail() && checkValidPassword())) {
+    if (!checkValidation()) {
       return;
     }
     // Api call
     setApiStatus(Status.LOADING);
+    const { email, password } = form;
     magento.guest
-      .auth({
+      .login({
         email,
         password,
       })
@@ -118,7 +115,7 @@ const LoginScreen = ({ loginSuccess: _loginSuccess, navigation }) => {
           }
           returnKeyType={translate('common.keyboardNext')}
           onSubmitEditing={() => passwordInputRef.current.focus()}
-          onBlur={checkValidEmail}
+          onBlur={() => checkField('email', 'incorrectEmail', isEmailValid)}
         />
         <TextInput
           autoCapitalize="none"
